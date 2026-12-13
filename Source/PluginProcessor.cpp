@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "SwellLang.h"
 
 namespace swell::bass
 {
@@ -205,11 +206,11 @@ static juce::AudioProcessorValueTreeState::ParameterLayout layout()
     auto pct = [] (float v, int) { return String (roundToInt (v * 100)) + " %"; };
     auto range = [] (float a, float b, float centre) { NormalisableRange<float> r (a, b); r.setSkewForCentre (centre); return r; };
 
-    l.add (std::make_unique<AudioParameterChoice> (ParameterID { ids[pCat], 1 }, juce::String::fromUTF8 ("Catégorie"), StringArray { "Sub Bass", "Reese Bass", "808", "Pluck Bass" }, 2));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { ids[pCat], 1 }, swell::tr ("Category", "Catégorie", "Categoría"), StringArray { "Sub Bass", "Reese Bass", "808", "Pluck Bass" }, 2));
     l.add (std::make_unique<AudioParameterInt> (ParameterID { ids[pSample], 1 }, "Sample", 0, 255, 0));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids[pAttack], 1 }, "Attack", range (0.003f, 0.5f, 0.05f), 0.003f, AudioParameterFloatAttributes().withStringFromValueFunction (ms)));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids[pDecay], 1 }, "Decay", range (0.05f, 10.f, 1.5f), 10.f,
-        AudioParameterFloatAttributes().withStringFromValueFunction ([ms] (float v, int n) { return v >= 9.99f ? String ("Naturel") : ms (v, n); })));
+        AudioParameterFloatAttributes().withStringFromValueFunction ([ms] (float v, int n) { return v >= 9.99f ? swell::tr ("Natural", "Naturel", "Natural") : ms (v, n); })));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids[pRelease], 1 }, "Release", range (0.005f, 3.f, 0.3f), 0.12f, AudioParameterFloatAttributes().withStringFromValueFunction (ms)));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids[pDrive], 1 }, "Drive", NormalisableRange<float> (0, 1), 0.f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
     l.add (std::make_unique<AudioParameterFloat> (ParameterID { ids[pTone], 1 }, "Tone", NormalisableRange<float> (0, 1), 1.f, AudioParameterFloatAttributes().withStringFromValueFunction (pct)));
@@ -250,7 +251,7 @@ int Processor::sampleIndex() const { return juce::jlimit (0, juce::jmax (0, bank
 juce::String Processor::sampleName() const
 {
     const auto& l = bank.entries (category());
-    return juce::isPositiveAndBelow (sampleIndex(), l.size()) ? l[sampleIndex()].name : juce::String ("Aucun sample");
+    return juce::isPositiveAndBelow (sampleIndex(), l.size()) ? l[sampleIndex()].name : swell::tr ("No sample", "Aucun sample", "Ningún sample");
 }
 
 static void setParam (juce::AudioProcessorValueTreeState& t, const char* id, float plain)
