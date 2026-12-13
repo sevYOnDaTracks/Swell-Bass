@@ -145,7 +145,7 @@ void SampleList::paintListBoxItem (int row, juce::Graphics& g, int w, int h, boo
     g.setColour (col::muted);
     g.setFont (juce::FontOptions (10.f));
     // tout est accordé : la touche C5 joue chaque son en do
-    g.drawText ((e.user ? juce::String ("PERSO  ") : juce::String()) + noteName ((float) kRootKey), r.withTrimmedRight (32).toNearestInt(), juce::Justification::centredRight);
+    g.drawText ((e.user ? swell::tr ("USER  ", "PERSO  ", "PROPIO  ") : juce::String()) + noteName ((float) kRootKey), r.withTrimmedRight (32).toNearestInt(), juce::Justification::centredRight);
     const bool fav = proc.bank.isFavorite (proc.category(), e.name);
     g.setColour (fav ? acc : col::muted.withAlpha (0.45f));
     g.setFont (juce::FontOptions (15.f));
@@ -207,7 +207,7 @@ void WaveView::paint (juce::Graphics& g)
     if (wave.isEmpty())
     {
         g.setColour (col::muted);
-        g.drawText ("Aucun sample", getLocalBounds(), juce::Justification::centred);
+        g.drawText (swell::tr ("No sample", "Aucun sample", "Ningún sample"), getLocalBounds(), juce::Justification::centred);
         return;
     }
     g.setColour (acc.withAlpha (0.18f));
@@ -234,12 +234,16 @@ Settings::Settings (Processor& p) : proc (p)
     }
     close.onClick = [this] { setVisible (false); };
     deactivate.onClick = [this] {
-        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::WarningIcon, juce::String::fromUTF8 ("Désactiver la licence"),
-            juce::String::fromUTF8 ("Swell Essential Bass sera désactivé sur cet ordinateur et sa place libérée sur ton compte."), juce::String::fromUTF8 ("Désactiver"), "Annuler", this,
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::WarningIcon,
+            swell::tr ("Deactivate licence", "Désactiver la licence", "Desactivar la licencia"),
+            swell::tr ("Swell Essential Bass will be deactivated on this computer and its seat freed on your account.",
+                       "Swell Essential Bass sera désactivé sur cet ordinateur et sa place libérée sur ton compte.",
+                       "Swell Essential Bass se desactivará en este ordenador y su plaza quedará libre en tu cuenta."),
+            swell::tr ("Deactivate", "Désactiver", "Desactivar"), swell::tr ("Cancel", "Annuler", "Cancelar"), this,
             juce::ModalCallbackFunction::create ([this] (int r) { if (r == 1) licence->deactivate(); }));
     };
     change.onClick = [this] {
-        chooser = std::make_unique<juce::FileChooser> (juce::String::fromUTF8 ("Dossier « Mes samples »"), Bank::userFolder());
+        chooser = std::make_unique<juce::FileChooser> (swell::tr ("\"My samples\" folder", "Dossier « Mes samples »", "Carpeta «Mis samples»"), Bank::userFolder());
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [this] (const juce::FileChooser& fc) {
             if (fc.getResult().isDirectory()) { Bank::setUserFolder (fc.getResult()); proc.rescanBank(); if (onBankChanged) onBankChanged(); repaint(); }
         });
@@ -290,7 +294,7 @@ void Settings::paint (juce::Graphics& g)
     auto r = c.reduced (24, 20);
     g.setColour (col::ink);
     g.setFont (lk.display (30.f));
-    g.drawText (juce::String::fromUTF8 ("RÉGLAGES"), r.removeFromTop (34), juce::Justification::centredLeft);
+    g.drawText (swell::tr ("SETTINGS", "RÉGLAGES", "AJUSTES"), r.removeFromTop (34), juce::Justification::centredLeft);
 
     auto section = [&] (const juce::String& t) {
         r.removeFromTop (14);
@@ -299,37 +303,40 @@ void Settings::paint (juce::Graphics& g)
         g.drawText (t, r.removeFromTop (18), juce::Justification::centredLeft);
     };
     const auto info = licence->info();
-    section ("LICENCE");
+    section (swell::tr ("LICENCE", "LICENCE", "LICENCIA"));
     if (licence->isUnlocked())
     {
-        row (g, r.removeFromTop (34), "Statut", info.isTrial() ? "Essai : " + juce::String (licence->trialDaysLeft()) + " jours restants" : juce::String::fromUTF8 ("\xe2\x97\x8f Activée"), juce::Colour (0xff4ade80));
+        row (g, r.removeFromTop (34), swell::tr ("Status", "Statut", "Estado"),
+             info.isTrial() ? swell::tr ("Trial: ", "Essai : ", "Prueba: ") + juce::String (licence->trialDaysLeft()) + swell::tr (" days left", " jours restants", " días restantes")
+                            : swell::tr ("\xe2\x97\x8f Activated", "\xe2\x97\x8f Activée", "\xe2\x97\x8f Activada"), juce::Colour (0xff4ade80));
         r.removeFromTop (6);
         auto owner = r.removeFromTop (34);
         r.removeFromTop (6);
         auto keyRow = r.removeFromTop (34);
         if (info.key.isNotEmpty())
         {
-            row (g, owner, juce::String::fromUTF8 ("Propriétaire"), info.name.isNotEmpty() ? info.name + "  " + info.email : info.email);
-            row (g, keyRow, juce::String::fromUTF8 ("Clé"), info.key.substring (0, 11) + "-XXXX-XXXX");
+            row (g, owner, swell::tr ("Owner", "Propriétaire", "Titular"), info.name.isNotEmpty() ? info.name + "  " + info.email : info.email);
+            row (g, keyRow, swell::tr ("Key", "Clé", "Clave"), info.key.substring (0, 11) + "-XXXX-XXXX");
         }
     }
     else
     {
-        row (g, r.removeFromTop (34), "Statut", juce::String::fromUTF8 ("Non activée"), juce::Colour (0xffff4d6d));
+        row (g, r.removeFromTop (34), swell::tr ("Status", "Statut", "Estado"), swell::tr ("Not activated", "Non activée", "No activada"), juce::Colour (0xffff4d6d));
         r.removeFromTop (80);
     }
     int factory = 0, user = 0;
     for (int i = 0; i < numCategories; ++i)
         for (auto& e : proc.bank.entries (i)) (e.user ? user : factory)++;
-    section ("BANQUES DE SONS");
-    row (g, r.removeFromTop (34), "Banque d'usine", juce::String (factory) + juce::String::fromUTF8 (" sons intégrés \xc2\xb7 4 catégories"));
+    section (swell::tr ("SOUND BANKS", "BANQUES DE SONS", "BANCOS DE SONIDOS"));
+    row (g, r.removeFromTop (34), swell::tr ("Factory bank", "Banque d'usine", "Banco de fábrica"),
+         juce::String (factory) + swell::tr (" built-in sounds \xc2\xb7 4 categories", " sons intégrés \xc2\xb7 4 catégories", " sonidos integrados \xc2\xb7 4 categorías"));
     r.removeFromTop (6);
-    row (g, r.removeFromTop (34), "Mes samples", juce::String (user) + juce::String::fromUTF8 (" sons \xc2\xb7 ") + Bank::userFolder().getFullPathName().replace (juce::File::getSpecialLocation (juce::File::userHomeDirectory).getFullPathName(), "~"), col::muted, 170);
+    row (g, r.removeFromTop (34), swell::tr ("My samples", "Mes samples", "Mis samples"), juce::String (user) + swell::tr (" sounds \xc2\xb7 ", " sons \xc2\xb7 ", " sonidos \xc2\xb7 ") + Bank::userFolder().getFullPathName().replace (juce::File::getSpecialLocation (juce::File::userHomeDirectory).getFullPathName(), "~"), col::muted, 170);
     r.removeFromTop (6);
-    row (g, r.removeFromTop (34), "Dossiers", "SUB BASS, REESE BASS, 808, PLUCK BASS");
-    section ("TAILLE DE L'INTERFACE");
+    row (g, r.removeFromTop (34), swell::tr ("Folders", "Dossiers", "Carpetas"), "SUB BASS, REESE BASS, 808, PLUCK BASS");
+    section (swell::tr ("INTERFACE SIZE", "TAILLE DE L'INTERFACE", "TAMAÑO DE LA INTERFAZ"));
     r.removeFromTop (36);
-    section (juce::String::fromUTF8 ("À PROPOS"));
+    section (swell::tr ("ABOUT", "À PROPOS", "ACERCA DE"));
     row (g, r.removeFromTop (34), "Swell Essential Bass v" JucePlugin_VersionString, juce::String::fromUTF8 ("Swell Audio \xc2\xb7 swell-audio.fr"));
 }
 
@@ -382,12 +389,13 @@ Editor::Editor (Processor& p)
     master.setSliderStyle (juce::Slider::LinearHorizontal);
     master.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     master.setDoubleClickReturnValue (true, 0.0);
-    master.setTooltip ("Volume de sortie du plugin (double-clic : 0 dB)");
+    master.setTooltip (swell::tr ("Plugin output volume (double-click: 0 dB)", "Volume de sortie du plugin (double-clic : 0 dB)",
+                                  "Volumen de salida del plugin (doble clic: 0 dB)"));
     master.onValueChange = [this] { repaint (430, 10, 260, 46); };
     masterAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.params, "volume", master);
     addAndMakeVisible (master);
     favFilter.setClickingTogglesState (true);
-    favFilter.setTooltip ("N'afficher que tes favoris");
+    favFilter.setTooltip (swell::tr ("Show only your favorites", "N'afficher que tes favoris", "Mostrar solo tus favoritos"));
     favFilter.onClick = [this] { samples.setFavoritesOnly (favFilter.getToggleState()); repaint(); };
     addAndMakeVisible (favFilter);
 
@@ -492,7 +500,7 @@ void Editor::paint (juce::Graphics& g)
     // volume de sortie
     g.setColour (col::muted);
     g.setFont (juce::FontOptions (10.f, juce::Font::bold));
-    g.drawText ("SORTIE", 440, 22, 56, 22, juce::Justification::centredLeft);
+    g.drawText (swell::tr ("OUTPUT", "SORTIE", "SALIDA"), 440, 22, 56, 22, juce::Justification::centredLeft);
     g.setColour (col::ink);
     g.setFont (juce::FontOptions (12.f, juce::Font::bold));
     if (auto* vp = proc.params.getParameter ("volume"))
@@ -510,7 +518,10 @@ void Editor::paint (juce::Graphics& g)
     g.drawHorizontalLine (66, 0, (float) W);
 
     // onglets
-    static const char* sub[] { "sinus profond, propre", "scies désaccordées, large", "kick tonal, glide, drive", "court, pincé, rebondi" };
+    const juce::StringArray sub = swell::tr ({ { "deep, clean sine", "sinus profond, propre", "seno profundo, limpio" },
+                                               { "wide detuned saws", "scies désaccordées, large", "sierras desafinadas, anchas" },
+                                               { "tonal kick, glide, drive", "kick tonal, glide, drive", "kick tonal, glide, drive" },
+                                               { "short, plucked, bouncy", "court, pincé, rebondi", "corto, punteado, elástico" } });
     for (int i = 0; i < numCategories; ++i)
     {
         const auto r = tabBounds (i).toFloat();
@@ -528,7 +539,7 @@ void Editor::paint (juce::Graphics& g)
         g.drawText (categoryName (i), r.withTrimmedBottom (20).toNearestInt(), juce::Justification::centredBottom);
         g.setFont (juce::FontOptions (10.f));
         g.setColour (on ? col::muted : col::muted.withAlpha (0.5f));
-        g.drawText (juce::String::fromUTF8 (sub[i]), r.withTrimmedTop (36).toNearestInt(), juce::Justification::centredTop);
+        g.drawText (sub[i], r.withTrimmedTop (36).toNearestInt(), juce::Justification::centredTop);
     }
 
     // panneau central et boîtes
@@ -537,25 +548,25 @@ void Editor::paint (juce::Graphics& g)
     g.fillRoundedRectangle (main, 12.f);
     g.setColour (col::line);
     g.drawRoundedRectangle (main.reduced (0.5f), 12.f, 1.f);
-    auto boxAt = [&] (juce::Rectangle<int> r, const char* title) {
+    auto boxAt = [&] (juce::Rectangle<int> r, const juce::String& title) {
         g.setColour (col::box);
         g.fillRoundedRectangle (r.toFloat(), 10.f);
         g.setColour (col::line);
         g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 10.f, 1.f);
         g.setColour (col::muted);
         g.setFont (juce::FontOptions (10.f, juce::Font::bold));
-        g.drawText (juce::String::fromUTF8 (title), r.reduced (12, 10).removeFromTop (12), juce::Justification::centredLeft);
+        g.drawText (title, r.reduced (12, 10).removeFromTop (12), juce::Justification::centredLeft);
     };
     boxAt ({ 38, 150, 210, 306 }, "SAMPLES");
-    boxAt ({ 260, 150, 466, 306 }, "FORME D'ONDE");
-    boxAt ({ 738, 150, 224, 306 }, "RÉGLAGES");
+    boxAt ({ 260, 150, 466, 306 }, swell::tr ("WAVEFORM", "FORME D'ONDE", "FORMA DE ONDA"));
+    boxAt ({ 738, 150, 224, 306 }, swell::tr ("CONTROLS", "RÉGLAGES", "AJUSTES"));
 
     // dossier sous la liste
     g.setColour (col::muted);
     g.setFont (juce::FontOptions (10.f));
     const juce::Rectangle<float> fold (50, 420, 186, 24);
     g.drawRoundedRectangle (fold, 6.f, 1.f);
-    g.drawText ("+ tes sons : Mes samples/" + juce::String (categoryName (c)), fold.toNearestInt(), juce::Justification::centred, true);
+    g.drawText (swell::tr ("+ your sounds: My samples/", "+ tes sons : Mes samples/", "+ tus sonidos: Mis samples/") + juce::String (categoryName (c)), fold.toNearestInt(), juce::Justification::centred, true);
 
     // note jouée + niveau
     const int ny = wave.getBottom() + 8;
@@ -564,9 +575,9 @@ void Editor::paint (juce::Graphics& g)
     g.drawText (shownNote >= 0 ? noteName (shownNote) : juce::String::fromUTF8 ("\xe2\x80\x94"), wave.getX(), ny, 120, 36, juce::Justification::centredLeft);
     g.setColour (col::muted);
     g.setFont (juce::FontOptions (10.f));
-    g.drawText (juce::String::fromUTF8 ("note jouée"), wave.getX(), ny + 34, 120, 12, juce::Justification::centredLeft);
+    g.drawText (swell::tr ("note played", "note jouée", "nota tocada"), wave.getX(), ny + 34, 120, 12, juce::Justification::centredLeft);
     const juce::Rectangle<float> meter ((float) wave.getRight() - 170, (float) ny + 22, 170, 6);
-    g.drawText ("niveau", meter.withY (meter.getY() - 16).withHeight (12).toNearestInt(), juce::Justification::centredLeft);
+    g.drawText (swell::tr ("level", "niveau", "nivel"), meter.withY (meter.getY() - 16).withHeight (12).toNearestInt(), juce::Justification::centredLeft);
     g.setColour (juce::Colour (0xff1a1728));
     g.fillRoundedRectangle (meter, 3.f);
     g.setGradientFill (juce::ColourGradient (acc, meter.getX(), 0, juce::Colours::white, meter.getRight(), 0, false));
@@ -575,10 +586,11 @@ void Editor::paint (juce::Graphics& g)
     // mode
     g.setColour (col::muted);
     g.setFont (juce::FontOptions (10.f, juce::Font::bold));
-    g.drawText ("MODE", 750, modes[0].getY() - 16, 100, 12, juce::Justification::centredLeft);
+    g.drawText (swell::tr ("MODE", "MODE", "MODO"), 750, modes[0].getY() - 16, 100, 12, juce::Justification::centredLeft);
 
     g.setFont (juce::FontOptions (11.f));
-    g.drawText ("Joue en MIDI, clique les touches, ou utilise le clavier de l'ordinateur", 0, 478, W, 16, juce::Justification::centred);
+    g.drawText (swell::tr ("Play via MIDI, click the keys, or use your computer keyboard", "Joue en MIDI, clique les touches, ou utilise le clavier de l'ordinateur",
+                           "Toca por MIDI, haz clic en las teclas o usa el teclado del ordenador"), 0, 478, W, 16, juce::Justification::centred);
 }
 
 void Editor::resized()

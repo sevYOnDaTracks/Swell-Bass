@@ -1,6 +1,7 @@
 #pragma once
 #include "PluginProcessor.h"
 #include "ResizableEditor.h"
+#include "SwellLang.h"
 
 namespace swell::bass
 {
@@ -90,7 +91,8 @@ private:
     juce::Rectangle<int> card() const;
     Processor& proc;
     juce::SharedResourcePointer<swell::Licence> licence;
-    juce::TextButton close { "X" }, deactivate { juce::String::fromUTF8 ("Désactiver") }, change { "Changer" }, open { "Ouvrir" }, rescan { "Rescanner" };
+    juce::TextButton close { "X" }, deactivate { swell::tr ("Deactivate", "Désactiver", "Desactivar") }, change { swell::tr ("Change", "Changer", "Cambiar") },
+                     open { swell::tr ("Open", "Ouvrir", "Abrir") }, rescan { swell::tr ("Rescan", "Rescanner", "Reescanear") };
     juce::OwnedArray<juce::TextButton> zooms;
     std::unique_ptr<juce::FileChooser> chooser;
 };
@@ -121,7 +123,7 @@ private:
     juce::TextButton modes[3] { juce::TextButton ("Mono"), juce::TextButton ("Legato"), juce::TextButton ("Glide") };
     juce::Slider master;                     // volume de sortie, toujours visible dans l'en-tête
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttach;
-    juce::TextButton favFilter { juce::String::fromUTF8 ("\xe2\x98\x85 Favoris") };
+    juce::TextButton favFilter { swell::tr ("\xe2\x98\x85 Favorites", "\xe2\x98\x85 Favoris", "\xe2\x98\x85 Favoritos") };
     juce::MidiKeyboardComponent keys;
     Settings settings;
     int shownCat = -1, shownIdx = -1, shownCount = -1;
